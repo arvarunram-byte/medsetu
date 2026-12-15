@@ -19,6 +19,9 @@ export async function signIn(
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
+    if (error.message.includes("Email not confirmed")) {
+      return { ok: false, message: "Please confirm your email first — check your inbox for the confirmation link." };
+    }
     return { ok: false, message: "That email and password did not match. Please try again." };
   }
 
@@ -45,7 +48,16 @@ export async function signUp(
   });
 
   if (error) {
-    return { ok: false, message: "We could not create the account. If you already have one, please sign in." };
+    if (error.message.includes("already registered")) {
+      return { ok: false, message: "An account with this email already exists. Please sign in instead." };
+    }
+    if (error.message.includes("Password")) {
+      return { ok: false, message: "That password is too weak. Use at least 8 characters." };
+    }
+    return {
+      ok: false,
+      message: `We could not create the account (${error.message}). If you already have one, please sign in.`,
+    };
   }
 
   if (!data.session) {
